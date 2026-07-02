@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小栗研究所｜日本代購地點清單</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root{--bg:#fff8f2;--card:#fff;--main:#8b5e3c;--accent:#f3b86b;--text:#2e2a27;--muted:#8a7b70;}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);}
+    header{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,#8b5e3c,#c8894a);color:white;padding:18px 16px 16px;box-shadow:0 2px 12px #0002;}
+    h1{font-size:22px;margin:0 0 6px}
+    .sub{font-size:13px;opacity:.9}
+    main{padding:14px;max-width:980px;margin:auto}
+    .panel,.card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 3px 12px #00000012;margin-bottom:12px}
+    input,select,textarea,button{font-size:16px;border-radius:12px;border:1px solid #ddd;padding:11px;width:100%;background:white}
+    button{border:0;background:var(--main);color:white;font-weight:700;cursor:pointer}
+    button.secondary{background:#f0e1d4;color:var(--main)}
+    button.ghost{background:#fff;border:1px solid #ddd;color:var(--main)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px}
+    .chip{white-space:nowrap;border:1px solid #e5d0bd;background:white;color:var(--main);border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer}
+    .chip.active{background:var(--main);color:white}
+    .card h3{margin:0 0 6px;font-size:18px}
+    .meta{font-size:14px;color:var(--muted);line-height:1.7}
+    .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+    .tag{font-size:12px;background:#fff0db;color:#875225;border-radius:999px;padding:4px 8px}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .small{font-size:13px;color:var(--muted)}
+    .hidden{display:none}
+    .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+    .tab{padding:10px;border-radius:12px;text-align:center;background:#fff;color:var(--main);font-weight:700;box-shadow:0 2px 8px #0001;cursor:pointer}
+    .tab.active{background:var(--main);color:white}
+    .empty{text-align:center;color:var(--muted);padding:25px}
+    @media (max-width:640px){.grid{grid-template-columns:1fr}.actions{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>小栗研究所｜日本代購地點清單</h1>
+  <div class="sub">店名・專賣項目・網址・地址・區域・Google Map 一鍵導航</div>
+</header>
+
+<main>
+  <div class="tabs">
+    <div class="tab active" data-tab="list">店家清單</div>
+    <div class="tab" data-tab="add">新增店家</div>
+    <div class="tab" data-tab="calc">售價計算</div>
+  </div>
+
+  <section id="listView">
+    <div class="panel">
+      <input id="search" placeholder="搜尋：三麗鷗、史奴比、池袋、東京、POKEMON..." />
+      <div class="chips" id="categoryChips"></div>
+      <div class="chips" id="areaChips"></div>
+      <div class="grid">
+        <button class="secondary" onclick="toggleFavorites()">只看常去/收藏</button>
+        <button class="ghost" onclick="exportCSV()">匯出 CSV</button>
+      </div>
+      <p class="small">資料存在這台裝置的瀏覽器內；可匯出 CSV 貼到 Google Sheets。</p>
+    </div>
+    <div id="storeList"></div>
+  </section>
+
+  <section id="addView" class="hidden">
+    <div class="panel">
+      <div class="grid">
+        <input id="name" placeholder="店名">
+        <select id="category">
+          <option>三麗鷗</option><option>寶可夢</option><option>史奴比</option><option>動漫</option><option>迪士尼</option><option>吉伊卡哇</option><option>綜合雜貨</option><option>藥妝</option><option>百元商店</option><option>Outlet</option><option>神社</option><option>期間限定</option>
+        </select>
+        <input id="brand" placeholder="品牌/角色，例如 PEANUTS、POKEMON">
+        <select id="area">
+          <option>東京</option><option>千葉</option><option>神奈川</option><option>埼玉</option><option>大阪</option><option>京都</option><option>名古屋</option><option>福岡</option><option>北海道</option><option>沖繩</option><option>其他</option>
+        </select>
+        <input id="station" placeholder="最近車站">
+        <input id="address" placeholder="地址">
+        <input id="website" placeholder="官方網站 URL">
+        <input id="map" placeholder="Google Map URL（可空白）">
+      </div>
+      <textarea id="note" rows="4" placeholder="備註：限定商品、是否退稅、常缺貨、附近可一起跑的店..."></textarea>
+      <div class="grid">
+        <button onclick="saveStore()">儲存店家</button>
+        <button class="secondary" onclick="clearForm()">清空</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="calcView" class="hidden">
+    <div class="panel">
+      <div class="grid">
+        <input id="jpy" type="number" placeholder="日本售價 JPY">
+        <input id="rate" type="number" step="0.01" value="0.25" placeholder="匯率">
+        <input id="weight" type="number" placeholder="重量 g">
+        <input id="shipRate" type="number" value="190" placeholder="國際運費 TWD/kg">
+        <input id="domestic" type="number" value="38" placeholder="台灣國內運費/賣貨便">
+        <input id="profit" type="number" value="0" placeholder="加價/服務費 TWD">
+      </div>
+      <button onclick="calcPrice()">計算</button>
+      <div id="calcResult" class="card hidden"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const seedStores = [
+  {name:"SNOOPY MUSEUM TOKYO",category:"史奴比",brand:"PEANUTS",area:"東京",station:"南町田GRANDBERRY PARK站",address:"東京都町田市鶴間3-1-4",website:"https://snoopymuseum.tokyo",map:"https://maps.google.com/?q=SNOOPY+MUSEUM+TOKYO",note:"BROWN'S STORE限定商品、PEANUTS CAFE。",favorite:true},
+  {name:"POKÉMON CENTER MEGA TOKYO",category:"寶可夢",brand:"POKÉMON",area:"東京",station:"池袋站/東池袋站",address:"東京都豊島区東池袋3-1-2 サンシャインシティ",website:"https://www.pokemon.co.jp/shop/",map:"https://maps.google.com/?q=Pokemon+Center+Mega+Tokyo",note:"池袋大型官方店，常適合連線。",favorite:true},
+  {name:"POKÉMON CENTER TOKYO DX",category:"寶可夢",brand:"POKÉMON",area:"東京",station:"日本橋站",address:"東京都中央区日本橋2-11-2 日本橋髙島屋S.C.東館5F",website:"https://www.pokemon.co.jp/shop/",map:"https://maps.google.com/?q=Pokemon+Center+Tokyo+DX",note:"旁邊有 POKÉMON CAFE。",favorite:true},
+  {name:"NINTENDO TOKYO",category:"動漫",brand:"NINTENDO",area:"東京",station:"澀谷站",address:"東京都渋谷区宇田川町15-1 SHIBUYA PARCO 6F",website:"https://www.nintendo.com/jp/officialstore/",map:"https://maps.google.com/?q=Nintendo+Tokyo",note:"瑪利歐、薩爾達、Splatoon等。",favorite:true},
+  {name:"KIDDY LAND 原宿店",category:"綜合雜貨",brand:"SANRIO / PEANUTS / MIFFY / CHIIKAWA",area:"東京",station:"明治神宮前站/原宿站",address:"東京都渋谷区神宮前6-1-9",website:"https://www.kiddyland.co.jp",map:"https://maps.google.com/?q=Kiddy+Land+Harajuku",note:"角色綜合店，原宿跑店必備。",favorite:true},
+  {name:"SANRIO WORLD GINZA",category:"三麗鷗",brand:"SANRIO",area:"東京",station:"銀座站",address:"東京都中央区銀座4-1 西銀座2F",website:"https://www.sanrio.co.jp/shop/",map:"https://maps.google.com/?q=Sanrio+World+Ginza",note:"三麗鷗大型店。",favorite:true},
+  {name:"CHIIKAWA LAND 原宿店",category:"吉伊卡哇",brand:"CHIIKAWA",area:"東京",station:"原宿站/明治神宮前站",address:"東京都渋谷区神宮前6丁目",website:"https://chiikawamarket.jp",map:"https://maps.google.com/?q=Chiikawa+Land+Harajuku",note:"熱門時可能需要整理券/預約。",favorite:true},
+  {name:"JUMP SHOP 東京站店",category:"動漫",brand:"JUMP",area:"東京",station:"東京站",address:"東京駅一番街 東京キャラクターストリート",website:"https://benelic.com/jumpshop/",map:"https://maps.google.com/?q=Jump+Shop+Tokyo+Station",note:"少年JUMP系列。",favorite:false},
+  {name:"DISNEY FLAGSHIP TOKYO",category:"迪士尼",brand:"DISNEY",area:"東京",station:"新宿站",address:"東京都新宿区新宿3-17-5",website:"https://store.disney.co.jp",map:"https://maps.google.com/?q=Disney+Flagship+Tokyo",note:"日本最大級迪士尼官方店。",favorite:false},
+  {name:"MITSUI OUTLET PARK 酒酒井",category:"Outlet",brand:"綜合",area:"千葉",station:"酒酒井站/京成酒酒井站",address:"千葉県印旛郡酒々井町飯積2-4-1",website:"https://mitsui-shopping-park.com/mop/shisui/",map:"https://maps.google.com/?q=Mitsui+Outlet+Park+Shisui",note:"成田附近可跑，適合衣飾鞋包。",favorite:true}
+];
+
+let stores = JSON.parse(localStorage.getItem("oguriStores") || "null") || seedStores;
+let activeCategory = "全部", activeArea = "全部", favOnly = false;
+
+function persist(){ localStorage.setItem("oguriStores", JSON.stringify(stores)); }
+function $(id){return document.getElementById(id)}
+function unique(key){return ["全部",...Array.from(new Set(stores.map(s=>s[key]).filter(Boolean)))]}
+
+function renderChips(){
+  $("categoryChips").innerHTML = unique("category").map(c=>`<span class="chip ${c===activeCategory?'active':''}" onclick="activeCategory='${c}';render()">${c}</span>`).join("");
+  $("areaChips").innerHTML = unique("area").map(a=>`<span class="chip ${a===activeArea?'active':''}" onclick="activeArea='${a}';render()">${a}</span>`).join("");
+}
+
+function filtered(){
+  const q = $("search").value.trim().toLowerCase();
+  return stores.filter(s=>{
+    const text = Object.values(s).join(" ").toLowerCase();
+    return (!q || text.includes(q)) &&
+      (activeCategory==="全部" || s.category===activeCategory) &&
+      (activeArea==="全部" || s.area===activeArea) &&
+      (!favOnly || s.favorite);
+  });
+}
+
+function render(){
+  renderChips();
+  const list = filtered();
+  $("storeList").innerHTML = list.length ? list.map((s,i)=>{
+    const realIndex = stores.indexOf(s);
+    const map = s.map || `https://maps.google.com/?q=${encodeURIComponent(s.address || s.name)}`;
+    return `<div class="card">
+      <h3>${s.favorite?'⭐ ':''}${s.name}</h3>
+      <div class="tags"><span class="tag">${s.category}</span><span class="tag">${s.area}</span><span class="tag">${s.brand||''}</span></div>
+      <div class="meta">🚃 ${s.station||'-'}<br>📍 ${s.address||'-'}<br>📝 ${s.note||'-'}</div>
+      <div class="actions">
+        <a href="${s.website||'#'}" target="_blank"><button class="ghost">官方網站</button></a>
+        <a href="${map}" target="_blank"><button>Google Map</button></a>
+        <button class="secondary" onclick="stores[${realIndex}].favorite=!stores[${realIndex}].favorite;persist();render()">收藏/取消</button>
+        <button class="ghost" onclick="deleteStore(${realIndex})">刪除</button>
+      </div>
+    </div>`
+  }).join("") : `<div class="panel empty">沒有符合的店家</div>`;
+}
+$("search").addEventListener("input", render);
+
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  ["list","add","calc"].forEach(v=>$(v+"View").classList.add("hidden"));
+  $(t.dataset.tab+"View").classList.remove("hidden");
+});
+
+function saveStore(){
+  const s = {
+    name:$("name").value.trim(), category:$("category").value, brand:$("brand").value.trim(),
+    area:$("area").value, station:$("station").value.trim(), address:$("address").value.trim(),
+    website:$("website").value.trim(), map:$("map").value.trim(), note:$("note").value.trim(), favorite:false
+  };
+  if(!s.name){ alert("請輸入店名"); return; }
+  stores.unshift(s); persist(); clearForm(); render();
+  document.querySelector('[data-tab="list"]').click();
+}
+function clearForm(){["name","brand","station","address","website","map","note"].forEach(id=>$(id).value="")}
+function deleteStore(i){ if(confirm("確定刪除？")){stores.splice(i,1);persist();render();}}
+function toggleFavorites(){favOnly=!favOnly;render();}
+function exportCSV(){
+  const headers=["店名","專賣項目","品牌/角色","區域","地址","最近車站","官方網站","Google Map","備註","收藏"];
+  const rows=stores.map(s=>[s.name,s.category,s.brand,s.area,s.address,s.station,s.website,s.map,s.note,s.favorite?"是":"否"]);
+  const csv=[headers,...rows].map(r=>r.map(v=>`"${String(v||"").replaceAll('"','""')}"`).join(",")).join("\n");
+  const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="小栗研究所_代購地點清單.csv"; a.click();
+}
+function calcPrice(){
+  const j=+$("jpy").value||0, r=+$("rate").value||0.25, w=+$("weight").value||0, sr=+$("shipRate").value||190, d=+$("domestic").value||0, p=+$("profit").value||0;
+  const base=Math.ceil(j*r), intl=Math.ceil((w/1000)*sr), total=base+intl+d+p;
+  $("calcResult").classList.remove("hidden");
+  $("calcResult").innerHTML=`<h3>建議售價：$${total} TWD</h3><div class="meta">商品換算：$${base}<br>國際運費：$${intl}<br>國內運費：$${d}<br>服務費/加價：$${p}</div>`;
+}
+render();
+</script>
+</body>
+</html>
